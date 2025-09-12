@@ -1,0 +1,98 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #000;
+  --fg: #c8c8c8;
+  --fg-bright: #f0f0f0;
+  --accent: #00d26a;
+  --dim: #666;
+  --separator: #1a1a1a;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'JetBrains Mono', monospace;
+  line-height: 1.7;
+}
+
+#terminal {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#output {
+  flex: 1;
+  padding-bottom: 1rem;
+}
+
+#input-bar {
+  border-top: 1px solid var(--separator);
+  padding-top: 0.75rem;
+}
+
+#input-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.prompt {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+#input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--fg-bright);
+  font-family: inherit;
+  font-size: 1rem;
+  caret-color: var(--accent);
+}
+
+#input::placeholder {
+  color: var(--dim);
+  font-style: italic;
+}
+
+.entry {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--separator);
+}
+
+.query-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.query-line .q-prompt {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.query-line .q-text {
+  color: var(--fg-bright);
+  font-weight: 500;
+}
+
+.answer {
+  color: var(--fg);
+  white-space: pre-wrap;
+}
