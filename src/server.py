@@ -11,18 +11,26 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app import get_qa_chain
+from config import MODELS, NOTES_PATHS, OLLAMA_BASE_URL
+from data_ingest import ingest_data
+from chunker import chunk_documents
+import time
 
 # -- State --
 qa_chain = None
+cached_docs = []
+chunk_count = 0
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize the RAG chain once at startup."""
-    global qa_chain
+    global qa_chain, cached_docs, chunk_count
     print("Initializing RAG chain...")
     qa_chain = get_qa_chain()
-    print("Ready")
+    cached_docs = ingest_data()
+    chunk_count = len(chunk_documents(cached_docs))
+    print(f"Ready — {len(cached_docs)} docs, {chunk_count} chunks")
     yield
 
 
@@ -46,5 +54,39 @@ class QueryRequest(BaseModel):
 # -- Endpoints --
 @app.post("/api/query")
 def api_query(req: QueryRequest):
+    start = time.time()
     result = qa_chain.invoke({"query": req.query})
-    return {"answer": result["result"]}
+    sources = [
+        doc.metadata.get("source", "").replace(os.path.expanduser("~"), "~")
+        for doc in result["source_documents"]
+    ]
+    return {
+        "answer": result["result"],
+        "sources": sources,
+        "elapsed": round(time.time() - start, 1),
+    }
+
+
+@app.get("/api/config")
+def api_config():
+    notes_path = str(NOTES_PATHS[0]).replace(os.path.expanduser("~"), "~")
+    return {
+        "llm": MODELS["llm"],
+        "embedding": MODELS["embedding"],
+        "chunk_size": MODELS["chunk_size"],
+        "top_k": MODELS["top_k"],
+        "notes_path": notes_path,
+        "chunks": chunk_count,
+        "ollama_url": OLLAMA_BASE_URL,
+    }
+
+
+@app.get("/api/sources")
+def api_sources():
+    files = sorted(
+        set(
+            d.metadata.get("source", "").replace(os.path.expanduser("~"), "~")
+            for d in cached_docs
+        )
+    )
+    return {"count": len(files), "files": files}
