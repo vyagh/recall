@@ -70,6 +70,13 @@ html, body {
   font-style: italic;
 }
 
+.hint {
+  color: var(--dim);
+  font-size: 0.75rem;
+  margin-top: 0.3rem;
+  text-align: right;
+}
+
 .entry {
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--separator);
@@ -95,4 +102,21 @@ html, body {
 .answer {
   color: var(--fg);
   white-space: pre-wrap;
+}
+
+.answer.system {
+  color: var(--dim);
+}
+
+.answer.system strong {
+  color: var(--dim);
+}
+
+.answer ul, .answer ol {
+  margin: 0.4em 0 0.4em 1.5rem;
+  padding: 0;
+}
+
+.answer li {
+  margin-bottom: 0.25em;
 }
