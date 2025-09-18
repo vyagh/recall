@@ -90,3 +90,24 @@ def api_sources():
         )
     )
     return {"count": len(files), "files": files}
+
+
+@app.get("/api/preview")
+def api_preview(path: str):
+    """Return the contents of a source file for inline preview.
+    Only files under configured NOTES_PATHS are served, capped at 4 KB."""
+    real = os.path.expanduser(path)
+    # Security: only serve files that live under a configured notes path
+    if not any(real.startswith(str(p)) for p in NOTES_PATHS):
+        return {"error": "path not allowed"}
+    if not os.path.isfile(real):
+        return {"error": "file not found"}
+    try:
+        with open(real, "r", encoding="utf-8", errors="ignore") as f:
+            content = f.read(4001)
+        truncated = len(content) > 4000
+        if truncated:
+            content = content[:4000]
+        return {"path": path, "content": content, "truncated": truncated}
+    except Exception as e:
+        return {"error": f"could not read file: {e}"}

@@ -17,6 +17,19 @@
       <div class="hint">enter to send · /help for commands</div>
     </div>
   </div>
+
+  <!-- Source preview modal -->
+  <div id="preview-overlay" class="hidden">
+    <div id="preview-modal">
+      <div id="preview-header">
+        <span id="preview-title"></span>
+        <button id="preview-close" title="Close (Esc)">&times;</button>
+      </div>
+      <pre id="preview-content"></pre>
+      <div id="preview-truncated" class="hidden">file truncated at 4 KB</div>
+    </div>
+  </div>
+
   <script src="/static/script.js"></script>
 </body>
 </html>

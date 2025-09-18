@@ -15,16 +15,44 @@ function escapeHtml(str) {
   return d.innerHTML;
 }
 
-function addEntry(query, answer, isSystem) {
+function unique(arr) { return [...new Set(arr)]; }
+
+function addEntry(query, answer, isSystem, sources) {
   const entry = document.createElement("div");
   entry.className = "entry";
   const ansClass = isSystem ? "answer system" : "answer";
+  
+  let sourcesHtml = "";
+  if (sources && sources.length > 0) {
+    const dedupe = unique(sources);
+    sourcesHtml = `<div class="sources-col">`;
+    sourcesHtml += `<div class="sources-heading">sources</div>`;
+    dedupe.forEach((s) => {
+      const clean = s.replace(/^~\//, "");
+      const lastSlash = clean.lastIndexOf("/");
+      const dir = lastSlash >= 0 ? clean.substring(0, lastSlash + 1) : "";
+      const file = lastSlash >= 0 ? clean.substring(lastSlash + 1) : clean;
+      sourcesHtml +=
+        `<div class="src-item" data-path="${escapeHtml(s)}">` +
+        `<span class="src-dir">${escapeHtml(dir)}</span>` +
+        `<span class="src-file">${escapeHtml(file)}</span>` +
+        `</div>`;
+    });
+    sourcesHtml += `</div>`;
+  }
+  
+  const hasSources = sources && sources.length > 0;
   entry.innerHTML = `
     <div class="query-line">
       <span class="q-prompt">&gt;</span>
       <span class="q-text">${escapeHtml(query)}</span>
     </div>
-    <div class="${ansClass}">${answer}</div>
+    <div class="entry-body${hasSources ? " has-sources" : ""}">
+      <div class="answer-col">
+        <div class="${ansClass}">${answer}</div>
+      </div>
+      ${sourcesHtml}
+    </div>
   `;
   output.appendChild(entry);
   scrollDown();
@@ -38,9 +66,9 @@ async function sendQuery(query) {
       body: JSON.stringify({ query }),
     });
     const data = await res.json();
-    addEntry(query, escapeHtml(data.answer || "(no answer)"));
+    addEntry(query, escapeHtml(data.answer || "(no answer)"), false, data.sources);
   } catch (e) {
-    addEntry(query, "error: " + escapeHtml(e.message));
+    addEntry(query, "error: " + escapeHtml(e.message), false, null);
   }
 }
 
@@ -53,7 +81,7 @@ const HELP_HTML =
 
 async function handleCommand(cmd) {
   if (cmd === "/help") {
-    addEntry(cmd, HELP_HTML, true);
+    addEntry(cmd, HELP_HTML, true, null);
     return true;
   }
 
@@ -74,9 +102,9 @@ async function handleCommand(cmd) {
         `<p>top_k       ${data.top_k}</p>` +
         `<p>notes_path  ${escapeHtml(data.notes_path)}</p>` +
         `<p>chunks      ${data.chunks}</p>`;
-      addEntry(cmd, html, true);
+      addEntry(cmd, html, true, null);
     } catch (e) {
-      addEntry(cmd, "could not fetch config: " + escapeHtml(e.message));
+      addEntry(cmd, "could not fetch config: " + escapeHtml(e.message), false, null);
     }
     return true;
   }
@@ -87,15 +115,61 @@ async function handleCommand(cmd) {
       const data = await res.json();
       let html = `<strong>indexed files (${data.count})</strong>`;
       html += "<ul>" + data.files.map((f) => `<li>${escapeHtml(f)}</li>`).join("") + "</ul>";
-      addEntry(cmd, html, true);
+      addEntry(cmd, html, true, null);
     } catch (e) {
-      addEntry(cmd, "could not fetch sources: " + escapeHtml(e.message));
+      addEntry(cmd, "could not fetch sources: " + escapeHtml(e.message), false, null);
     }
     return true;
   }
 
   return false;
 }
+
+// Source preview
+const previewOverlay = document.getElementById("preview-overlay");
+const previewTitle   = document.getElementById("preview-title");
+const previewContent = document.getElementById("preview-content");
+const previewTrunc   = document.getElementById("preview-truncated");
+
+function openPreview(path) {
+  previewTitle.textContent = path;
+  previewContent.textContent = "loading...";
+  previewTrunc.classList.add("hidden");
+  previewOverlay.classList.remove("hidden");
+
+  fetch("/api/preview?path=" + encodeURIComponent(path))
+    .then((r) => r.json())
+    .then((data) => {
+      if (data.error) {
+        previewContent.textContent = "error: " + data.error;
+      } else {
+        previewContent.textContent = data.content;
+        if (data.truncated) previewTrunc.classList.remove("hidden");
+      }
+    })
+    .catch((e) => {
+      previewContent.textContent = "error: " + e.message;
+    });
+}
+
+function closePreview() {
+  previewOverlay.classList.add("hidden");
+}
+
+document.getElementById("preview-close").addEventListener("click", closePreview);
+
+previewOverlay.addEventListener("click", (e) => {
+  if (e.target === previewOverlay) closePreview();
+});
+
+// Delegate clicks on source items
+document.addEventListener("click", (e) => {
+  const srcItem = e.target.closest(".src-item");
+  if (srcItem && srcItem.dataset.path) {
+    e.stopPropagation();
+    openPreview(srcItem.dataset.path);
+  }
+});
 
 input.addEventListener("keydown", async (e) => {
   if (e.key === "Enter") {
@@ -107,7 +181,7 @@ input.addEventListener("keydown", async (e) => {
     if (q.startsWith("/")) {
       const handled = await handleCommand(q.toLowerCase());
       if (!handled) {
-        addEntry(q, "unknown command", true);
+        addEntry(q, "unknown command", true, null);
       }
     } else {
       await sendQuery(q);
@@ -118,6 +192,8 @@ input.addEventListener("keydown", async (e) => {
   }
 });
 
-document.addEventListener("click", () => {
-  if (!input.disabled) input.focus();
+document.addEventListener("click", (e) => {
+  if (!input.disabled && !e.target.closest("#preview-overlay") && !e.target.closest(".src-item")) {
+    input.focus();
+  }
 });
