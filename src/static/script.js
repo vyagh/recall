@@ -2,6 +2,23 @@ const output = document.getElementById("output");
 const input  = document.getElementById("input");
 
 const COMMANDS = ["/help", "/config", "/sources", "/clear"];
+const HISTORY_MAX = 50;
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem("recall-history") || "[]"); }
+  catch { return []; }
+}
+
+function pushHistory(q) {
+  const h = getHistory();
+  if (h.length > 0 && h[h.length - 1] === q) return;
+  h.push(q);
+  if (h.length > HISTORY_MAX) h.shift();
+  localStorage.setItem("recall-history", JSON.stringify(h));
+}
+
+let historyIndex = -1;
+let historyDraft = "";
 
 function scrollDown() {
   requestAnimationFrame(() => {
@@ -77,7 +94,13 @@ const HELP_HTML =
   `<p>/help    show this help</p>` +
   `<p>/config  show configuration</p>` +
   `<p>/sources list indexed files</p>` +
-  `<p>/clear   clear terminal</p>`;
+  `<p>/clear   clear terminal</p>` +
+  `<p></p>` +
+  `<strong>shortcuts</strong>` +
+  `<p>Ctrl L   clear terminal</p>` +
+  `<p>Esc      clear input</p>` +
+  `<p>Up/Down  query history</p>` +
+  `<p>Tab      autocomplete commands</p>`;
 
 async function handleCommand(cmd) {
   if (cmd === "/help") {
@@ -168,13 +191,72 @@ document.addEventListener("click", (e) => {
   if (srcItem && srcItem.dataset.path) {
     e.stopPropagation();
     openPreview(srcItem.dataset.path);
+    return;
+  }
+  
+  if (!input.disabled && !e.target.closest("#preview-overlay")) {
+    input.focus();
   }
 });
 
 input.addEventListener("keydown", async (e) => {
+  const history = getHistory();
+  
+  // Tab autocomplete
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const val = input.value.trimStart();
+    if (val.startsWith("/")) {
+      const match = COMMANDS.find((c) => c.startsWith(val.toLowerCase()));
+      if (match) input.value = match;
+    }
+    return;
+  }
+  
+  // Escape
+  if (e.key === "Escape") {
+    input.value = "";
+    historyIndex = -1;
+    return;
+  }
+  
+  // Arrow Up
+  if (e.key === "ArrowUp") {
+    e.preventDefault();
+    if (history.length === 0) return;
+    if (historyIndex === -1) {
+      historyDraft = input.value;
+      historyIndex = history.length - 1;
+    } else if (historyIndex > 0) {
+      historyIndex--;
+    }
+    input.value = history[historyIndex];
+    return;
+  }
+  
+  // Arrow Down
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    if (historyIndex === -1) return;
+    if (historyIndex < history.length - 1) {
+      historyIndex++;
+      input.value = history[historyIndex];
+    } else {
+      historyIndex = -1;
+      input.value = historyDraft;
+    }
+    return;
+  }
+  
+  // Enter
   if (e.key === "Enter") {
     const q = input.value.trim();
     if (!q) return;
+    
+    pushHistory(q);
+    historyIndex = -1;
+    historyDraft = "";
+    
     input.value = "";
     input.disabled = true;
 
@@ -192,8 +274,15 @@ input.addEventListener("keydown", async (e) => {
   }
 });
 
-document.addEventListener("click", (e) => {
-  if (!input.disabled && !e.target.closest("#preview-overlay") && !e.target.closest(".src-item")) {
-    input.focus();
+// Ctrl+L to clear
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "l") {
+    e.preventDefault();
+    output.innerHTML = "";
+  }
+  
+  // Escape closes preview modal
+  if (e.key === "Escape" && !previewOverlay.classList.contains("hidden")) {
+    closePreview();
   }
 });
