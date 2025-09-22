@@ -1,20 +1,38 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>recall</title>
-  <link rel="stylesheet" href="/static/style.css" />
+  <!-- Inline SVG favicon: green > on dark circle -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23111'/><text x='8' y='23' font-family='monospace' font-size='22' font-weight='bold' fill='%2300d26a'>></text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    // Apply saved preferences before paint to avoid flash
+    (function() {
+      var fs = localStorage.getItem("recall-fontsize");
+      if (fs) document.documentElement.style.fontSize = fs + "px";
+      var th = localStorage.getItem("recall-theme");
+      if (th) document.documentElement.setAttribute("data-theme", th);
+    })();
+  </script>
 </head>
 <body>
   <div id="terminal">
+    <div id="toolbar">
+      <button id="theme-toggle" title="Toggle light/dark theme">&#9790;</button>
+      <span class="toolbar-sep"></span>
+      <button id="font-down" title="Decrease text size (Ctrl -)">A&minus;</button>
+      <span id="font-label"></span>
+      <button id="font-up" title="Increase text size (Ctrl +)">A+</button>
+    </div>
     <div id="output"></div>
     <div id="input-bar">
       <div id="input-line">
         <span class="prompt">&gt;</span>
-        <input id="input" type="text" placeholder="ask anything..." autofocus spellcheck="false" autocomplete="off" />
+        <input type="text" id="input" placeholder="ask anything..." autofocus spellcheck="false" autocomplete="off">
       </div>
-      <div class="hint">enter to send · /help for commands</div>
+      <div class="hint">enter to send · /help for commands · ↑↓ history</div>
     </div>
   </div>
 

@@ -1,6 +1,53 @@
 const output = document.getElementById("output");
 const input  = document.getElementById("input");
 
+// Font-size controls
+const FONT_MIN = 10, FONT_MAX = 20, FONT_STEP = 1, FONT_DEFAULT = 13;
+
+function getFontSize() {
+  return parseInt(localStorage.getItem("recall-fontsize") || FONT_DEFAULT, 10);
+}
+
+function setFontSize(px) {
+  px = Math.max(FONT_MIN, Math.min(FONT_MAX, px));
+  document.documentElement.style.fontSize = px + "px";
+  localStorage.setItem("recall-fontsize", px);
+  document.getElementById("font-label").textContent = px + "px";
+}
+
+document.getElementById("font-down").addEventListener("click", (e) => {
+  e.stopPropagation();
+  setFontSize(getFontSize() - FONT_STEP);
+});
+
+document.getElementById("font-up").addEventListener("click", (e) => {
+  e.stopPropagation();
+  setFontSize(getFontSize() + FONT_STEP);
+});
+
+setFontSize(getFontSize());
+
+// Theme toggle
+const themeBtn = document.getElementById("theme-toggle");
+
+function getTheme() {
+  return localStorage.getItem("recall-theme") || "dark";
+}
+
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("recall-theme", t);
+  themeBtn.textContent = t === "light" ? "\u2600" : "\u263E";
+}
+
+themeBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setTheme(getTheme() === "dark" ? "light" : "dark");
+});
+
+setTheme(getTheme());
+
+// Query history
 const COMMANDS = ["/help", "/config", "/sources", "/clear"];
 const HISTORY_MAX = 50;
 
@@ -97,6 +144,7 @@ const HELP_HTML =
   `<p>/clear   clear terminal</p>` +
   `<p></p>` +
   `<strong>shortcuts</strong>` +
+  `<p>Ctrl +/- text size</p>` +
   `<p>Ctrl L   clear terminal</p>` +
   `<p>Esc      clear input</p>` +
   `<p>Up/Down  query history</p>` +
@@ -194,7 +242,10 @@ document.addEventListener("click", (e) => {
     return;
   }
   
-  if (!input.disabled && !e.target.closest("#preview-overlay")) {
+  if (e.target.closest("#toolbar")) return;
+  if (e.target.closest("#preview-overlay")) return;
+  
+  if (!input.disabled) {
     input.focus();
   }
 });
@@ -274,8 +325,19 @@ input.addEventListener("keydown", async (e) => {
   }
 });
 
-// Ctrl+L to clear
+// Global keyboard shortcuts
 document.addEventListener("keydown", (e) => {
+  // Font size shortcuts
+  if ((e.ctrlKey || e.metaKey) && (e.key === "=" || e.key === "+")) {
+    e.preventDefault();
+    setFontSize(getFontSize() + FONT_STEP);
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === "-") {
+    e.preventDefault();
+    setFontSize(getFontSize() - FONT_STEP);
+  }
+  
+  // Ctrl+L clear
   if ((e.ctrlKey || e.metaKey) && e.key === "l") {
     e.preventDefault();
     output.innerHTML = "";
