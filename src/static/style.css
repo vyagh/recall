@@ -321,3 +321,31 @@ html, body {
 #preview-truncated.hidden {
   display: none;
 }
+
+/* Responsive */
+@media (max-width: 860px) {
+  #terminal {
+    padding: 1rem 1.25rem 0;
+  }
+
+  .entry-body.has-sources {
+    grid-template-columns: 1fr;
+  }
+
+  .sources-col {
+    border-left: none;
+    padding-left: 0;
+    padding-top: 0.75rem;
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--separator);
+  }
+}
+
+@media (max-width: 500px) {
+  #terminal {
+    padding: 0.75rem 0.75rem 0;
+  }
+  html {
+    font-size: 12px;
+  }
+}
