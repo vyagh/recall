@@ -14,7 +14,9 @@ from app import get_qa_chain
 from config import MODELS, NOTES_PATHS, OLLAMA_BASE_URL
 from data_ingest import ingest_data
 from chunker import chunk_documents
+import json
 import time
+import urllib.request
 
 # -- State --
 qa_chain = None
@@ -22,11 +24,24 @@ cached_docs = []
 chunk_count = 0
 
 
+def check_ollama():
+    """Quick pre-flight: is Ollama running and does the model exist?"""
+    try:
+        with urllib.request.urlopen(f"{OLLAMA_BASE_URL}/api/tags", timeout=3) as r:
+            models = [m["name"] for m in json.loads(r.read())["models"]]
+    except Exception:
+        print(f"WARNING: Cannot reach Ollama at {OLLAMA_BASE_URL}. Is it running?")
+        return
+    if not any(m.startswith(MODELS["llm"]) for m in models):
+        print(f"WARNING: Model '{MODELS['llm']}' not found. Run: ollama pull {MODELS['llm']}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize the RAG chain once at startup."""
     global qa_chain, cached_docs, chunk_count
     print("Initializing RAG chain...")
+    check_ollama()
     qa_chain = get_qa_chain()
     cached_docs = ingest_data()
     chunk_count = len(chunk_documents(cached_docs))
