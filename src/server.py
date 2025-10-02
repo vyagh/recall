@@ -9,7 +9,6 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-
 from app import get_qa_chain
 from config import MODELS, NOTES_PATHS, OLLAMA_BASE_URL
 from data_ingest import ingest_data
